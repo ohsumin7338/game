@@ -105,7 +105,7 @@ NEXT_TARGET = """() => { const g = ZB.test.game; if (!g.live) return null;
   return t ? ZB.renderer.toClient(t.x, t.y) : null; }"""
 
 
-def play_round(p, skills=True, until=70):
+def play_round(p, skills=True, until=130):
     end = time.time() + until
     while time.time() < end and p.state == "PLAYING":
         c = p.js(NEXT_TARGET)
@@ -115,7 +115,7 @@ def play_round(p, skills=True, until=70):
             s = p.s()
             if s and s["charge"] >= 100 and s["n"] >= 4:
                 p.pg.keyboard.press("Space")
-            elif s and s["elapsed"] > 42000 and s["scan"]["readyAt"] < s["elapsed"]:
+            elif s and s["elapsed"] > 72000 and s["scan"]["readyAt"] < s["elapsed"]:
                 p.pg.keyboard.press("q")
         p.pg.wait_for_timeout(90)
 
@@ -136,8 +136,8 @@ def test_core(b, url):
         lab = p.js("() => { const e = document.querySelector('#countdown svg'); return e && e.getAttribute('aria-label'); }")
         if lab and (not seen or seen[-1] != lab):
             seen.append(lab)
-        s = p.s()
-        if s["elapsed"] or s["n"]:
+        # 상태와 경과 시간을 한 번에 읽는다. 따로 읽으면 그 사이 전투가 시작되어 오판한다
+        if p.js("() => ZB.test.machine.current === 'COUNTDOWN' && (ZB.test.game.s.elapsed > 0 || ZB.test.game.s.packets.length > 0)"):
             seen.append("진행됨!")
         p.pg.wait_for_timeout(40)
     check("카운트다운 3, 2, 1, MISSION START", seen == ["3", "2", "1", "MISSION START"], " → ".join(seen))
@@ -256,14 +256,14 @@ def test_skills(b, url):
 
 
 def test_rounds(b, url):
-    """60초 한 판을 실제 시간으로 끝까지 진행한다."""
+    """120초 한 판을 실제 시간으로 끝까지 진행한다."""
     p = Page(b, url)
     p.battle()
     waves = p.js("() => { window.__w = []; ZB.test.bus.on('wave', e => __w.push([e.wave.id, Math.round(ZB.test.game.s.elapsed)])); window.__end = 0; ZB.test.bus.on('end', () => __end++); }")
     play_round(p)
     s = p.s()
-    check("60초 방어 시 승리", p.state == "SUCCESS" and s["elapsed"] == 60000 and s["hp"] > 0, f"{p.state}, {s['elapsed']:.0f}ms, 체력 {s['hp']}, 점수 {s['score']}")
-    check("웨이브 2와 3이 20초, 40초에 시작", p.js("__w.map(x => x[0] + ':' + Math.round(x[1] / 100) / 10).join(' ')").endswith("2:20 3:40"), p.js("JSON.stringify(__w)"))
+    check("120초 방어 시 승리", p.state == "SUCCESS" and s["elapsed"] == 120000 and s["hp"] > 0, f"{p.state}, {s['elapsed']:.0f}ms, 체력 {s['hp']}, 점수 {s['score']}")
+    check("웨이브 2와 3이 30초, 70초에 시작", p.js("__w.map(x => x[0] + ':' + Math.round(x[1] / 100) / 10).join(' ')").endswith("2:30 3:70"), p.js("JSON.stringify(__w)"))
     check("VICTORY와 등급, 결과 항목 표시", p.pg.locator(".res-title svg").get_attribute("aria-label").startswith("VICTORY") and p.pg.locator(".res-stats > div").count() == 9)
     rec = p.js("ZB.storage.profile.history")
     p.pg.mouse.click(500, 400)
@@ -283,14 +283,14 @@ def test_rounds(b, url):
     check("승리 뒤 다시 시작하면 현재 판 초기화", p.js(FRESH) and p.state == "COUNTDOWN")
     check("최고 점수는 유지", p.js("ZB.storage.profile.bestScore") == r["score"])
     p.pg.wait_for_function("ZB.test.machine.current === 'PLAYING'")
-    p.pg.wait_for_function("ZB.test.machine.current !== 'PLAYING'", timeout=70000)
+    p.pg.wait_for_function("ZB.test.machine.current !== 'PLAYING'", timeout=130000)
     s = p.s()
-    check("조작하지 않으면 체력 0으로 패배", p.state == "FAILED" and s["hp"] == 0 and s["elapsed"] < 60000, f"{s['elapsed'] / 1000:.1f}초에 패배")
+    check("조작하지 않으면 체력 0으로 패배", p.state == "FAILED" and s["hp"] == 0 and s["elapsed"] < 120000, f"{s['elapsed'] / 1000:.1f}초에 패배")
     check("DEFEAT와 실패 원인 표시", p.pg.locator(".res-title svg").get_attribute("aria-label").startswith("DEFEAT") and "침투" in p.pg.locator(".res-cause").inner_text(), p.pg.locator(".res-cause").inner_text().replace("\n", " "))
     p.click("replay")
     check("패배 뒤 다시 시작하면 현재 판 초기화", p.js(FRESH) and p.state == "COUNTDOWN")
     p.pg.wait_for_function("ZB.test.machine.current === 'PLAYING'")
-    p.js("() => { const s = ZB.test.game.s; s.schedule = []; s.packets.length = 0; s.elapsed = 59999; s.hp = 10; ZB.test.game.spawn('malware', 2, 0.9999); }")
+    p.js("() => { const s = ZB.test.game.s; s.schedule = []; s.packets.length = 0; s.elapsed = 119999; s.hp = 10; ZB.test.game.spawn('malware', 2, 0.9999); }")
     p.pg.wait_for_timeout(200)
     check("체력 0과 시간 종료가 겹치면 패배 우선", p.state == "FAILED")
     p.pg.reload()
@@ -345,7 +345,7 @@ def test_layout(b, url, shots):
         p.js("() => { const s = ZB.test.game.s; s.skills.charge = 100; s.score = 123450; s.combo = 24; s.hp = 100; for (let i = 0; i < 12; i++) ZB.test.game.spawn(['normal','malware','ddos'][i % 3], i, 0.2 + i * 0.04); }")
         p.pg.keyboard.press("e"); p.pg.keyboard.press("q"); look("battle", 250)
         p.js("() => { const s = ZB.test.game.s; s.packets.length = 0; }")
-        p.js("() => { const s = ZB.test.game.s; s.schedule = []; s.packets.length = 0; s.hp = 100; s.elapsed = 59000; s.stats.passed = 40; s.stats.malwareBlocked = 30; }")
+        p.js("() => { const s = ZB.test.game.s; s.schedule = []; s.packets.length = 0; s.hp = 100; s.elapsed = 119000; s.stats.passed = 40; s.stats.malwareBlocked = 30; }")
         p.pg.wait_for_timeout(300)
         p.pg.keyboard.press("Escape"); look("pause")
         p.click("quit"); look("confirm"); p.click("closeOverlay"); p.click("resume")
@@ -564,13 +564,13 @@ def test_storage(b, url):
     p = Page(b, url, seed="Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } });")
     warn = p.pg.locator("#toasts").inner_text()
     p.battle(empty=True)
-    p.js("() => { ZB.test.game.s.elapsed = 59990; }")
+    p.js("() => { ZB.test.game.s.elapsed = 119990; }")
     p.pg.wait_for_function("ZB.test.machine.current === 'SUCCESS'")
     check("저장소 접근 차단: 안내를 표시하고 메모리로 계속 진행", "사라집니다" in warn and p.js("ZB.storage.profile.totals.plays") == 1 and not p.errors, warn)
     p.close()
     p = Page(b, url, seed="Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); };")
     p.battle(empty=True)
-    p.js("() => { ZB.test.game.s.elapsed = 59990; }")
+    p.js("() => { ZB.test.game.s.elapsed = 119990; }")
     p.pg.wait_for_function("ZB.test.machine.current === 'SUCCESS'")
     check("저장 용량 초과: 게임이 멈추지 않음", p.js("ZB.storage.persistent") is False and not p.errors)
     p.close()
@@ -634,7 +634,7 @@ def test_experiment(b, url):
         p.pg.wait_for_function("ZB.test.machine.current === 'PLAYING'")
         s = p.s()
         seeds.append((s["seed"], s["mult"], p.js("JSON.stringify(ZB.test.game.s.schedule)")))
-        p.js("() => { const s = ZB.test.game.s; s.packets.length = 0; s.schedule = []; s.elapsed = 59990; }")
+        p.js("() => { const s = ZB.test.game.s; s.packets.length = 0; s.schedule = []; s.elapsed = 119990; }")
         p.pg.wait_for_function("ZB.test.machine.current === 'SUCCESS'")
         p.click("experiment")
     check("A와 B 1회차: 시드와 생성 일정이 같고 배율만 다름", seeds[0][0] == seeds[1][0] == 1001 and seeds[0][2] == seeds[1][2] and (seeds[0][1], seeds[1][1]) == (1.0, 1.3))
@@ -713,7 +713,7 @@ def soak(b, url, minutes=10.2):
     while time.time() - t0 < minutes * 60:
         # 세 판에 한 번은 손을 놓아 패배도 거치게 한다
         if rounds % 3 == 2:
-            p.pg.wait_for_function("ZB.test.machine.current !== 'PLAYING'", timeout=70000)
+            p.pg.wait_for_function("ZB.test.machine.current !== 'PLAYING'", timeout=130000)
         else:
             play_round(p)
         rounds += 1

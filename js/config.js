@@ -10,11 +10,11 @@
   }
 
   const config = deepFreeze({
-    version: '1.0.0',          // 화면에 표시되는 게임 버전
-    configVersion: 'S01-r1',   // 규칙 수치를 바꾸면 함께 올린다 (실험 기록에 저장됨)
+    version: '1.1.0',          // 화면에 표시되는 게임 버전
+    configVersion: 'S01-r2',   // 규칙 수치를 바꾸면 함께 올린다 (실험 기록에 저장됨)
 
     game: {
-      duration: 60000,         // 전투 시간(ms)
+      duration: 120000,        // 전투 시간(ms)
       maxHp: 100,
       minScore: 0,
       step: 1000 / 120,        // 고정 시뮬레이션 간격(ms)
@@ -45,11 +45,11 @@
 
     /* mix: 패킷 20개 묶음 안의 개수. 비율 = 개수 / 20 */
     waves: [
-      { id: 1, title: 'INITIAL CONTACT', name: '첫 접촉', start: 0, end: 20000, interval: 1200,
+      { id: 1, title: 'INITIAL CONTACT', name: '첫 접촉', start: 0, end: 30000, interval: 1100,
         mix: { normal: 11, malware: 9, ddos: 0 }, alert: '빨간색 삼각형을 클릭하세요' },
-      { id: 2, title: 'THREAT ESCALATION', name: '위협 고조', start: 20000, end: 40000, interval: 850,
+      { id: 2, title: 'THREAT ESCALATION', name: '위협 고조', start: 30000, end: 70000, interval: 780,
         mix: { normal: 9, malware: 9, ddos: 2 }, alert: '주황색 DDoS 등장. 먼저 차단하세요' },
-      { id: 3, title: 'FINAL DEFENSE', name: '최종 방어', start: 40000, end: 60000, interval: 600,
+      { id: 3, title: 'FINAL DEFENSE', name: '최종 방어', start: 70000, end: 120000, interval: 550,
         mix: { normal: 7, malware: 9, ddos: 4 }, alert: '공격이 집중됩니다. 스킬을 아끼지 마세요' }
     ],
     spawn: { firstDelay: 500, jitter: 0.12, recentLanes: 4 },
