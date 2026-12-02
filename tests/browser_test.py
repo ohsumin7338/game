@@ -334,7 +334,7 @@ def test_layout(b, url, shots):
                 p.click("rbPage", i + 1, "footer")
         p.pg.keyboard.press("Escape")
         p.click("settings"); look("settings"); p.pg.keyboard.press("Escape")
-        p.click("records"); look("records")
+        p.click("records"); look("ranking"); p.click("recTab", "general"); look("records")
         p.click("recTab", "experiment"); look("experiment")
         p.click("recTab", "analysis"); look("analysis"); p.pg.keyboard.press("Escape")
         p.battle(plan={"mode": "normal", "multiplier": 1, "seed": 1003, "condition": None, "run": None})
@@ -350,6 +350,10 @@ def test_layout(b, url, shots):
         p.pg.keyboard.press("Escape"); look("pause")
         p.click("quit"); look("confirm"); p.click("closeOverlay"); p.click("resume")
         p.pg.wait_for_function("ZB.test.machine.current === 'SUCCESS'"); look("victory", 1000)
+        # 넓은 글자로 닉네임을 채우고 100판이 있는 기록 화면을 본다
+        p.pg.fill("#pname", "가나다라마바사아자차"); p.click("saveName"); look("named", 200)
+        p.js("() => { const h = ZB.storage.profile.history; for (let i = 0; i < 99; i++) h.push(Object.assign({}, h[0], { score: 1000 + i, success: false, rank: 'F', failCause: 'MISBLOCK', at: new Date(1e12 + i * 1e6).toISOString() })); }")
+        p.click("records"); look("ranking-full"); p.click("recTab", "general"); look("records-full"); p.pg.keyboard.press("Escape")
         p.click("toMenu"); look("menu2")
         p.battle(empty=True)
         p.js("() => { const s = ZB.test.game.s; s.score = 4200; s.hp = 10; ZB.test.game.spawn('ddos', 2, 0.98); }")
@@ -576,6 +580,79 @@ def test_storage(b, url):
     p.close()
 
 
+def test_names(b, url):
+    """결과 화면의 닉네임과 랭킹"""
+    p = Page(b, url)
+
+    def finish(score, replay=False):
+        if replay:
+            p.click("replay")
+            p.pg.wait_for_function("ZB.test.machine.current === 'PLAYING'", timeout=8000)
+            p.js("() => { const s = ZB.test.game.s; s.schedule = []; s.packets.length = 0; }")
+        p.js("(n) => { const s = ZB.test.game.s; s.score = n; s.elapsed = 119990; }", score)
+        p.pg.wait_for_function("ZB.test.machine.current === 'SUCCESS'")
+        p.pg.wait_for_timeout(700)
+
+    names = "ZB.storage.profile.history.map(r => [r.name, r.score])"
+    msg = p.pg.locator("#pname-msg")
+    p.battle(empty=True)
+    finish(1000)
+    check("닉네임 없이도 기록은 저장됨", p.js(names) == [["", 1000]] and p.pg.locator("#pname").input_value() == "")
+    p.pg.click("#pname")
+    p.pg.keyboard.type("q e 1")
+    p.pg.keyboard.press("Enter")
+    check("입력 중 Q, E, Space는 글자로 들어가고 Enter로 저장", p.js(names) == [["q e 1", 1000]] and p.state == "SUCCESS" and "저장했습니다" in msg.inner_text(), msg.inner_text())
+    p.js("""() => { const i = document.getElementById('pname'); i.value = '조합중'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', isComposing: true, bubbles: true })); }""")
+    check("한글 조합을 끝내는 Enter는 저장하지 않음", p.js(names) == [["q e 1", 1000]])
+    p.pg.fill("#pname", "  방어왕   7 ")
+    p.click("saveName")
+    check("저장 버튼으로 이름을 고치고 공백을 정리", p.js(names) == [["방어왕 7", 1000]] and p.js("ZB.storage.profile.totals.plays") == 1)
+    finish(3000, True)
+    check("다음 판에는 마지막 닉네임이 자동으로 붙음", p.js(names)[0] == ["방어왕 7", 3000] and p.pg.locator("#pname").input_value() == "방어왕 7" and "랭킹 1위" in msg.inner_text())
+    p.pg.fill("#pname", "<img src>&'")
+    finish(2000, True)
+    check("저장을 누르지 않고 다시 플레이해도 이름이 남음", p.js(names)[1] == ["<img src>&", 3000], str(p.js(names)))
+    p.pg.fill("#pname", "=1+1")
+    p.click("records")
+    rows = p.pg.locator("#ov-RECORDS tbody tr")
+    cells = [rows.nth(i).locator("td").all_inner_texts()[:3] for i in range(rows.count())]
+    check("랭킹은 점수 순", [c[2] for c in cells] == ["3,000", "2,000", "1,000"] and cells[1][1] == "=1+1" and cells[2][1] == "방어왕 7", str(cells))
+    check("닉네임의 HTML은 글자로만 표시", p.pg.locator("#ov-RECORDS td img").count() == 0 and cells[0][1].startswith("<img src>"))
+    p.click("recTab", "general")
+    with p.pg.expect_download() as d:
+        p.click("csv", "profile")
+    text = pathlib.Path(d.value.path()).read_text(encoding="utf-8-sig").splitlines()
+    check("일반 기록 CSV에 닉네임, 수식은 무력화", text[0].startswith("닉네임,") and text[1].startswith("'=1+1,"), text[1][:40])
+    p.pg.reload()
+    p.pg.wait_for_function("window.ZB && ZB.test")
+    check("새로고침 뒤 닉네임과 랭킹 유지", p.js("ZB.storage.ranking().map(r => r.score)") == [3000, 2000, 1000] and p.js("ZB.storage.profile.playerName") == "=1+1" and not p.js("ZB.storage.issues.length"))
+    left = p.js("""() => { const st = ZB.storage, base = Object.assign({}, st.profile.history[0]); delete base.at;
+        for (let i = 0; i < 120; i++) st.addResult(Object.assign({}, base, { score: 10 }));
+        return [st.profile.history.length, st.ranking().slice(0, 3).map(r => r.score)]; }""")
+    check("100판이 넘어도 랭킹 기록은 지우지 않음", left == [100, [3000, 2000, 1000]], str(left))
+    p.js("() => { ZB.storage.profile.history[0].configHash = 'old'; ZB.storage.profile.history[0].score = 99999; }")
+    check("규칙이 다른 예전 기록은 랭킹에서 제외", p.js("ZB.storage.ranking()[0].score") == 3000)
+    p.click("settings"); p.click("askReset", "profile"); p.click("confirmYes")
+    check("일반 기록을 초기화하면 닉네임과 랭킹도 삭제", p.js("ZB.storage.profile.playerName") == "" and p.js("ZB.storage.ranking().length") == 0)
+    p.pg.keyboard.press("Escape")
+    p.click("records"); p.click("recTab", "experiment"); p.click("startExp", "A"); p.click("ready")
+    p.pg.wait_for_function("ZB.test.machine.current === 'PLAYING'", timeout=8000)
+    p.js("() => { const s = ZB.test.game.s; s.schedule = []; s.packets.length = 0; s.elapsed = 119990; }")
+    p.pg.wait_for_function("ZB.test.machine.current === 'SUCCESS'")
+    check("실험 판은 닉네임을 받지 않음", p.pg.locator("#pname").count() == 0 and "name" not in p.js("ZB.storage.experiment.records[0]"))
+    check("게임 규칙 지문은 그대로", p.js("ZB.configHash") == "07e82dae")
+    check("콘솔 오류 없음 (닉네임)", not p.errors, str(p.errors[:2]))
+    p.close()
+    # 예전 버전이 저장한 기록(이름 없음)과 손상된 이름
+    p = Page(b, url)
+    r = p.js("""() => { const base = { mode: 'normal', condition: null, run: null, seed: 5, configVersion: 'x', configHash: ZB.configHash, multiplier: 1, score: 900, playTime: 60000, hp: 80, passed: 5,
+        malwareBlocked: 5, ddosBlocked: 0, misblocked: 0, breached: 0, shielded: 0, accuracy: 100, maxCombo: 5, success: true, failCause: 'NONE', rank: 'S', at: '2026-01-01T00:00:00.000Z' };
+      localStorage.setItem(ZB.storage.KEYS.profile, JSON.stringify({ schema: 1, bestScore: 900, playerName: 7, history: [base, Object.assign({ name: { a: 1 } }, base)] }));
+      ZB.storage.load(); return [ZB.storage.profile.history.length, ZB.storage.profile.history[1].name, ZB.storage.profile.playerName, ZB.storage.profile.bestScore, ZB.storage.issues]; }""")
+    check("이름이 없거나 손상돼도 기록은 유지", r == [2, "", "", 900, ["닉네임"]], str(r))
+    p.close()
+
+
 def test_effects(b, url):
     p = Page(b, url)
     p.battle(empty=True)
@@ -752,7 +829,7 @@ def main():
             soak(b, url)
         else:
             tests = {"core": lambda: test_core(b, url), "skills": lambda: test_skills(b, url), "layout": lambda: test_layout(b, url, shots), "input": lambda: test_input(b, url),
-                     "stability": lambda: test_stability(b, url), "tutorial": lambda: test_tutorial(b, url), "storage": lambda: test_storage(b, url), "effects": lambda: test_effects(b, url),
+                     "stability": lambda: test_stability(b, url), "tutorial": lambda: test_tutorial(b, url), "storage": lambda: test_storage(b, url), "names": lambda: test_names(b, url), "effects": lambda: test_effects(b, url),
                      "experiment": lambda: test_experiment(b, url), "rules": lambda: test_rules_match(b, url), "file": lambda: test_file(b), "rounds": lambda: test_rounds(b, url)}
             for name, fn in tests.items():
                 if only and name not in only:

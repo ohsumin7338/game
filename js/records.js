@@ -4,7 +4,7 @@
   const ZB = window.ZB;
   const C = ZB.config, E = C.experiment, CONDS = Object.keys(C.difficulty.conditions);
   const { btn, head } = ZB.ui.tpl;
-  const { $, fmt } = ZB.ui.util;
+  const { $, fmt, esc } = ZB.ui.util;
   const FAIL = ZB.rules.FAIL_TEXT;
 
   /* ---------- 통계 ---------- */
@@ -45,21 +45,23 @@
     ['multiplier', '이동속도배율'], ['score', '최종점수'], ['playTimeSec', '플레이시간(초)'], ['hp', '최종체력'], ['passed', '정상통과'],
     ['malwareBlocked', '일반위협차단'], ['ddosBlocked', 'DDoS차단'], ['misblocked', '정상오차단'], ['breached', '위협침투'], ['shielded', '보호막방어'],
     ['accuracy', '방어정확도(%)'], ['maxCombo', '최대콤보'], ['result', '결과'], ['fail', '실패원인'], ['rank', '등급'], ['at', '완료시각(UTC)']];
-  function toCSV(list) {
+  /* 닉네임은 일반 기록에만 있다. 실험 CSV의 열은 tests/playtest.csv 양식과 같아야 한다 */
+  function toCSV(list, named) {
+    const cols = named ? [['name', '닉네임']].concat(COLS) : COLS;
     const cell = (r, k) => {
       const v = k === 'playTimeSec' ? (r.playTime / 1000).toFixed(1) : k === 'result' ? (r.success ? '성공' : '실패') : k === 'fail' ? FAIL[r.failCause]
         : k === 'multiplier' ? r.multiplier.toFixed(1) : r[k] === null || r[k] === undefined ? '' : r[k];
       /* 수식으로 해석되는 값과 구분 문자를 막는다 */
-      const s = String(v).replace(/^([=+@])/, "'$1");
+      const s = String(v).replace(/^([=+\-@])/, "'$1");
       return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
-    return '﻿' + [COLS.map((c) => c[1]).join(',')].concat(list.map((r) => COLS.map((c) => cell(r, c[0])).join(','))).join('\r\n') + '\r\n';
+    return '﻿' + [cols.map((c) => c[1]).join(',')].concat(list.map((r) => cols.map((c) => cell(r, c[0])).join(','))).join('\r\n') + '\r\n';
   }
   function download(which) {
     const exp = which === 'experiment';
     const list = exp ? CONDS.flatMap(byCond) : ZB.storage.profile.history;
     if (!list.length) { ZB.ui.toast('내보낼 기록이 없습니다.'); return; }
-    const url = URL.createObjectURL(new Blob([toCSV(list)], { type: 'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob([toCSV(list, !exp)], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = exp ? 'zero-breach-experiment.csv' : 'zero-breach-records.csv';
@@ -79,12 +81,22 @@
     `<span class="num">${r.accuracy}%</span>`, `<span class="num">${r.hp}</span>`, `<span class="num">${r.maxCombo}</span>`, `<span class="num">${(r.playTime / 1000).toFixed(1)}초</span>`, `<span class="num">×${r.multiplier.toFixed(1)}</span>`];
   const HEADS = ['등급', '결과', '점수', '정확도', '체력', '최대 콤보', '시간', '속도'];
 
+  const who = (r) => r.name ? esc(r.name) : '<span class="dimt">이름 없음</span>';
+  function ranking() {
+    const list = ZB.storage.ranking();
+    return `${table(['순위', '닉네임', '점수', '등급', '결과', '정확도', '최대 콤보', '속도', '일시'], list.map((r, i) =>
+      [`<b class="num place">${i + 1}</b>`, who(r), `<b class="num">${fmt(r.score)}</b>`, `<b class="rk rk-${r.rank}">${r.rank}</b>`, r.success ? '<span class="c-win">승리</span>' : '<span class="c-bad">패배</span>',
+        `<span class="num">${r.accuracy}%</span>`, `<span class="num">${r.maxCombo}</span>`, `<span class="num">×${r.multiplier.toFixed(1)}</span>`, `<span class="num">${when(r.at)}</span>`]),
+    '아직 랭킹이 없습니다. 한 판을 끝내고 결과 화면에서 닉네임을 저장해 보세요.')}
+      <div class="rec-foot"><p>이 브라우저에서 지금 규칙으로 플레이한 판 중 점수가 높은 ${C.storage.rankingSize}판입니다. 난이도 실험은 넣지 않습니다.</p></div>`;
+  }
+
   function general() {
     const d = ZB.storage.profile, t = d.totals, none = '기록 없음';
     const stat = (l, v) => `<div><dt>${l}</dt><dd class="num">${v}</dd></div>`;
     return `<dl class="rec-sum">${stat('최고 점수', fmt(d.bestScore))}${stat('최고 등급', d.bestRank || none)}${stat('완료한 판', fmt(t.plays))}${stat('승리', fmt(t.wins))}
       ${stat('평균 정확도', t.plays ? (t.accuracySum / t.plays).toFixed(1) + '%' : none)}</dl>
-      ${table(HEADS.concat('실패 원인', '일시'), d.history.map((r) => row(r).concat(r.success ? '' : FAIL[r.failCause], `<span class="num">${when(r.at)}</span>`)),
+      ${table(['닉네임'].concat(HEADS, '실패 원인', '일시'), d.history.map((r) => [who(r)].concat(row(r), r.success ? '' : FAIL[r.failCause], `<span class="num">${when(r.at)}</span>`)),
         '아직 완료한 판이 없습니다. 한 판을 끝까지 플레이하면 여기에 기록됩니다.')}
       <div class="rec-foot">${btn('csv', 'CSV 내보내기', { arg: 'profile', icon: 'download', disabled: !d.history.length })}<p>최근 ${C.storage.historyLimit}판까지 보관합니다.</p></div>`;
   }
@@ -157,7 +169,7 @@
         <p class="dimt">같은 사람이 반복해서 플레이하면 실력이 늘어 뒤쪽 회차 점수가 높아질 수 있습니다. 해석할 때 이 한계를 함께 적으세요.</p></div></div>`;
   }
 
-  const TABS = { general: ['전투 기록', general], experiment: ['난이도 실험', experiment], analysis: ['비교 분석', analysis] };
+  const TABS = { ranking: ['랭킹', ranking], general: ['전투 기록', general], experiment: ['난이도 실험', experiment], analysis: ['비교 분석', analysis] };
   const records = {
     tab: 'general',
     open(tab) { this.tab = tab || 'general'; this.render(); },

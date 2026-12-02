@@ -16,11 +16,15 @@
   const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
   const bool = (v) => typeof v === 'boolean';
   const BIG = 1e7;
+  /* 제어 문자를 빼고 공백을 정리한 닉네임. 쓸 수 없는 값이면 빈 문자열 */
+  const cleanName = (v) => typeof v !== 'string' ? '' :
+    Array.from(v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim()).slice(0, C.storage.nameMax).join('').trim();
 
   const defaults = () => ({
     schema: C.storage.schema,
     bestScore: 0,
     bestRank: null,
+    playerName: '',    // 마지막으로 쓴 닉네임. 다음 판의 기록에 자동으로 붙는다
     totals: { plays: 0, wins: 0, accuracySum: 0 },
     history: [],
     settings: { muted: false, volume: C.storage.defaultVolume, reduceMotion: null, multiplier: null },
@@ -51,6 +55,7 @@
     };
     take(raw, d, 'bestScore', (v) => int(v, 0, BIG), '최고 점수');
     take(raw, d, 'bestRank', (v) => v === null || RANK_IDS.includes(v), '최고 등급');
+    take(raw, d, 'playerName', (v) => typeof v === 'string' && cleanName(v) === v, '닉네임');
     take(raw, d, 'tutorialDone', bool, '훈련 완료 여부');
     if ('totals' in raw) {
       const t = raw.totals;
@@ -61,6 +66,7 @@
     if ('history' in raw) {
       if (Array.isArray(raw.history)) {
         d.history = raw.history.filter(validRecord).slice(0, C.storage.historyLimit);
+        d.history.forEach((r) => { if ('name' in r) r.name = cleanName(r.name); });
         if (d.history.length < Math.min(raw.history.length, C.storage.historyLimit)) issues.push('플레이 기록 일부');
       } else issues.push('플레이 기록');
     }
@@ -154,7 +160,20 @@
     setTutorialDone() { this.profile.tutorialDone = true; this.write('profile'); },
     get multiplier() { return this.profile.settings.multiplier || C.difficulty.defaultMultiplier; },
 
-    /* 완료된 한 판을 저장한다. 반환값: 최고 점수 갱신 여부 */
+    /* 지금 규칙으로 플레이한 일반 기록의 점수 순위. 같은 점수는 먼저 세운 기록이 위 */
+    ranking() {
+      return this.profile.history.filter((r) => r.configHash === ZB.configHash)
+        .sort((a, b) => b.score - a.score || Date.parse(a.at) - Date.parse(b.at)).slice(0, C.storage.rankingSize);
+    },
+    /* at으로 찾은 기록에 닉네임을 붙인다. 다른 탭이 저장소를 바꿔도 엉뚱한 판을 고치지 않는다 */
+    setName(at, value) {
+      const name = cleanName(value), rec = this.profile.history.find((r) => r.at === at);
+      if (rec) rec.name = name;
+      this.profile.playerName = name;
+      this.write('profile');
+      return name;
+    },
+    /* 완료된 한 판을 저장한다. 반환값: 최고 점수 갱신 여부와 저장 시각 */
     addResult(result) {
       const rec = Object.assign({}, result, { at: new Date().toISOString() });
       if (rec.mode === 'experiment') {
@@ -162,7 +181,7 @@
           this.experiment.records.push(rec);
           this.write('experiment');
         }
-        return { newBest: false };
+        return { newBest: false, at: rec.at };
       }
       const p = this.profile;
       const newBest = rec.score > p.bestScore;
@@ -171,16 +190,23 @@
       p.totals.plays++;
       if (rec.success) p.totals.wins++;
       p.totals.accuracySum += rec.accuracy;
+      rec.name = p.playerName;
       p.history.unshift(rec);
-      p.history.length = Math.min(p.history.length, C.storage.historyLimit);
+      /* 오래된 기록부터 지우되 랭킹에 있는 기록은 남긴다 */
+      while (p.history.length > C.storage.historyLimit) {
+        const keep = this.ranking();
+        let i = p.history.length - 1;
+        while (i > 0 && keep.includes(p.history[i])) i--;
+        p.history.splice(i, 1);
+      }
       this.write('profile');
-      return { newBest };
+      return { newBest, at: rec.at };
     },
     addAborted(cond) { this.experiment.aborted[cond]++; this.write('experiment'); },
     /* 설정과 훈련 완료 여부는 남기고 일반 기록만 지운다 */
     clearProfileRecords() {
       const d = defaults();
-      Object.assign(this.profile, { bestScore: d.bestScore, bestRank: d.bestRank, totals: d.totals, history: d.history });
+      Object.assign(this.profile, { bestScore: d.bestScore, bestRank: d.bestRank, playerName: d.playerName, totals: d.totals, history: d.history });
       this.write('profile');
     },
     clearExperiment() { this.experiment = emptyExperiment(); this.write('experiment'); }

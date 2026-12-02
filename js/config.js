@@ -10,7 +10,7 @@
   }
 
   const config = deepFreeze({
-    version: '1.1.0',          // 화면에 표시되는 게임 버전
+    version: '1.2.0',          // 화면에 표시되는 게임 버전
     configVersion: 'S01-r2',   // 규칙 수치를 바꾸면 함께 올린다 (실험 기록에 저장됨)
 
     game: {
@@ -85,7 +85,7 @@
     },
     experiment: { runs: 10, seeds: [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010] },
 
-    storage: { prefix: 'zero-breach', schema: 1, historyLimit: 100, defaultVolume: 0.5 },
+    storage: { prefix: 'zero-breach', schema: 1, historyLimit: 100, nameMax: 10, rankingSize: 10, defaultVolume: 0.5 },
 
     /* 1600×900 논리 좌표. 어떤 해상도에서도 같은 좌표로 계산한다. */
     world: {

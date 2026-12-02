@@ -12,6 +12,7 @@
   let count = null;         // 카운트다운 진행 {t, label}
   let pending = null;       // 확인 창에서 '예'를 눌렀을 때 할 일
   let lastNewBest = false;
+  let lastAt = null;        // 방금 끝난 판의 저장 시각. 닉네임을 붙일 기록을 찾는 데 쓴다
   let acc = 0, last = 0, clock = 0;
 
   /* ---------- 판 시작 ---------- */
@@ -110,7 +111,7 @@
     rulebook() { pauseNow(); machine.close('FIRSTRUN'); ZB.rulebook.open(inSession()); machine.open('RULEBOOK'); },
     rbPage(i) { ZB.rulebook.go(+i); },
     settings() { ui.fill('ov-SETTINGS', ui.tpl.settings({ inSession: inSession() })); machine.open('SETTINGS'); },
-    records() { ZB.records.open('general'); machine.open('RECORDS'); },
+    records() { ZB.records.open('ranking'); machine.open('RECORDS'); },
     experiment() {
       machine.closeAll();
       if (machine.current !== S.MENU) leave();
@@ -118,6 +119,12 @@
       machine.open('RECORDS');
     },
     recTab(id) { ZB.records.go(id); },
+    saveName() {
+      const box = document.getElementById('pname');
+      if (!box || ![S.SUCCESS, S.FAILED].includes(machine.current)) return;
+      box.value = store.setName(lastAt, box.value);
+      showName(true);
+    },
     csv(which) { ZB.records.download(which); },
     volume(v, el) {
       store.updateSettings({ volume: v / 100 });
@@ -138,7 +145,7 @@
     askReset(which) {
       const exp = which === 'experiment';
       ask({ title: exp ? '실험 기록을 모두 지울까요?' : '일반 기록을 모두 지울까요?',
-        text: exp ? `수집한 ${store.experiment.records.length}판의 실험 데이터가 사라지며 되돌릴 수 없습니다. 먼저 CSV로 내보내 두세요.` : '최고 점수, 최고 등급, 플레이 기록이 사라지며 되돌릴 수 없습니다. 설정과 실험 기록은 남습니다.',
+        text: exp ? `수집한 ${store.experiment.records.length}판의 실험 데이터가 사라지며 되돌릴 수 없습니다. 먼저 CSV로 내보내 두세요.` : '최고 점수, 최고 등급, 닉네임, 랭킹, 플레이 기록이 사라지며 되돌릴 수 없습니다. 설정과 실험 기록은 남습니다.',
         yes: '지우기',
         run() {
           if (exp) store.clearExperiment(); else store.clearProfileRecords();
@@ -152,6 +159,12 @@
       else pauseNow();
     }
   };
+  function showName(saved) {
+    const out = document.getElementById('pname-msg');
+    if (!out) return;
+    const i = store.ranking().findIndex((r) => r.at === lastAt), place = i < 0 ? '' : `랭킹 ${i + 1}위`;
+    out.textContent = !saved ? place : [store.persistent ? '저장했습니다' : '새로고침하면 사라집니다', place].filter(Boolean).join(', ');
+  }
   function focusIn(id, sel) { const b = ui.el(id).querySelector(sel); if (b) b.focus({ preventScroll: true }); }
   function refreshSettings(sel) { ui.fill('ov-SETTINGS', ui.tpl.settings({ inSession: inSession() })); focusIn('ov-SETTINGS', sel); }
 
@@ -186,8 +199,11 @@
     audio.play('victory');
   });
   bus.on('end', ({ result }) => {
-    lastNewBest = store.addResult(result).newBest;
+    const saved = store.addResult(result);
+    lastNewBest = saved.newBest;
+    lastAt = saved.at;
     ui.fill('result', ui.tpl.result(result, lastNewBest));
+    showName(false);
     machine.to(result.success ? S.SUCCESS : S.FAILED);
     /* 전투 중 누르던 Enter나 클릭이 결과 화면을 바로 넘기지 않게 잠깐 잠근다 */
     const buttons = ui.el('result').querySelectorAll('.btn');

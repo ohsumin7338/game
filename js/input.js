@@ -42,7 +42,10 @@
       stage.addEventListener('pointerdown', (e) => { if (e.target.closest('#hud')) e.preventDefault(); });
       stage.addEventListener('mousedown', (e) => { if (e.target.closest('#hud')) e.preventDefault(); });
       stage.addEventListener('input', (e) => { if (e.target.id === 'vol') app.actions.volume(+e.target.value, e.target); });
-      stage.addEventListener('change', (e) => { if (e.target.id === 'vol') app.bus.emit('ui'); });
+      stage.addEventListener('change', (e) => {
+        if (e.target.id === 'vol') app.bus.emit('ui');
+        if (e.target.id === 'pname') app.actions.saveName();      // 저장을 누르지 않고 다른 버튼으로 가도 남긴다
+      });
 
       window.addEventListener('keydown', (e) => {
         app.unlock();
@@ -53,6 +56,11 @@
           return;
         }
         const ctl = e.target.closest && e.target.closest('button, input, a, [tabindex="0"]');
+        if (e.target.id === 'pname') {
+          /* 한글 조합을 끝내는 Enter는 저장으로 보지 않는다 */
+          if (e.key === 'Enter' && !e.isComposing && !e.repeat) { e.preventDefault(); app.actions.saveName(); }
+          return;
+        }
         if (m.combat) {
           /* 버튼에 포커스가 있으면 Space와 Enter는 그 버튼만 누른다 */
           if (ctl && (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter')) return;

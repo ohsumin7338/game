@@ -8,6 +8,7 @@
   const pts = (n) => (n > 0 ? '+' + n : String(n));
   const fmt = (n) => n.toLocaleString('ko-KR');
   const total = sec(C.game.duration);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
   /* 전투에서 쓰는 그리기 함수를 그대로 이미지로 만든다 */
   const imgCache = {};
@@ -151,6 +152,13 @@
       `<tr class="${r.id === current ? 'now' : ''}"><th>${r.id}</th><td>${r.title}</td><td>${i === C.ranks.length - 1 ? '그 외 미션 성공' : `정확도 ${r.accuracy}% 이상, 체력 ${r.hp} 이상`}</td></tr>`).join('')}
       <tr class="${current === C.failRank.id ? 'now' : ''}"><th>${C.failRank.id}</th><td>${C.failRank.title}</td><td>미션 실패</td></tr></tbody></table>`;
   }
+  /* 실험 판에는 닉네임을 받지 않는다 */
+  function nameForm() {
+    return `<div class="res-name"><label for="pname">닉네임</label><output id="pname-msg" for="pname"></output>
+      <div><input type="text" id="pname" maxlength="${C.storage.nameMax}" value="${esc(ZB.storage.profile.playerName)}" placeholder="최대 ${C.storage.nameMax}자" autocomplete="off" spellcheck="false">
+      ${btn('saveName', '저장')}</div>
+      <p>실명 대신 닉네임을 쓰세요. 이 브라우저에만 저장됩니다.</p></div>`;
+  }
   function result(r, newBest) {
     const win = r.success, rank = C.ranks.concat(C.failRank).find((x) => x.id === r.rank);
     const stat = (label, value, cls) => `<div class="${cls || ''}"><dt>${label}</dt><dd class="num">${value}</dd></div>`;
@@ -161,6 +169,7 @@
         <h2 class="res-title">${ZB.glyphs.svg(win ? 'VICTORY' : 'DEFEAT', '', win ? 'VICTORY 승리' : 'DEFEAT 패배')}</h2>
         <p class="res-sub">${win ? `${total}초 방어에 성공했습니다.` : '서버가 파괴되었습니다.'}</p>
         <div class="res-rank">${ZB.emblem(r.rank)}<p><span class="lbl">최종 등급</span><b>${r.rank}</b>${rank.title}</p></div>
+        ${exp ? '' : nameForm()}
         <div class="res-main">
           <div class="res-score"><span class="lbl">최종 점수</span><b class="num">${fmt(r.score)}</b>
             ${exp ? `<em class="tag">실험 조건 ${r.condition} · ${r.run}회차 저장됨</em>` : newBest ? '<em class="tag best">최고 기록 갱신</em>' : `<em class="tag dim">최고 점수 ${fmt(ZB.storage.profile.bestScore)}</em>`}</div>
@@ -380,6 +389,6 @@
   };
 
   ui.tpl = { menu, briefing, pause, result, trained, settings, firstrun, confirm, head, btn, key, packetImg, rankTable };
-  ui.util = { $, sec, pts, fmt };
+  ui.util = { $, sec, pts, fmt, esc };
   ZB.ui = ui;
 })();

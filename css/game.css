@@ -122,6 +122,16 @@
 .rank-table .now th, .rank-table .now td { color: #130C02; font-weight: 700; }
 .result .actions { position: absolute; left: 6.9rem; bottom: .42rem; }
 .result .btn { min-height: .7rem; font-size: .22rem; }
+.res-name { position: absolute; left: .7rem; bottom: .34rem; width: 4.9rem; }
+.res-name label { font-weight: 700; }
+.res-name output { float: right; color: var(--win); font-weight: 700; font-size: .17rem; line-height: .28rem; }
+.res-name > div { display: flex; gap: .08rem; margin: .05rem 0 .06rem; }
+.res-name input { flex: 1; min-width: 0; height: .58rem; padding: 0 .18rem; background: #0A121D; border: .02rem solid var(--line); border-radius: 0; font-size: .22rem; font-weight: 700; -webkit-user-select: text; user-select: text; }
+.res-name input::placeholder { color: #8296AD; font-weight: 400; }
+.res-name input:hover { border-color: var(--holo); }
+.res-name input:focus { outline: .03rem solid var(--holo); outline-offset: 0; }
+.res-name .btn { min-height: .58rem; font-size: .19rem; }
+.res-name p { font-size: .155rem; color: var(--sub); }
 .trained { position: absolute; inset: 2.7rem 0 auto; text-align: center; }
 .trained .glyph { font-size: .86rem; margin: 0 auto .34rem; color: var(--win); }
 .trained p { font-size: .24rem; }

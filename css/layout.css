@@ -77,6 +77,7 @@
 .tbl th { position: sticky; top: 0; background: #1D2F42; color: var(--sub); font-size: .165rem; }
 .tbl td { border-bottom: 1px solid #1D2F42; }
 .tbl .num { font-size: .19rem; }
+.place { font-size: .24rem; }
 .rk { display: inline-block; width: .32rem; text-align: center; font-family: var(--num); background: var(--panel); }
 .rk-S { background: var(--hot); color: #1E1200; }
 .rk-A { background: var(--holo); color: #05202E; }
