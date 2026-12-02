@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="60초 동안 CORE SERVER를 지키는 사이버 방어 액션 게임. 파란색은 통과시키고 빨간색과 주황색은 클릭해 차단하세요.">
+  <meta name="theme-color" content="#0B111C">
+  <title>ZERO BREACH</title>
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/menu.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/rulebook.css">
+  <link rel="stylesheet" href="css/effects.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <canvas id="arena" tabindex="-1" aria-label="전투 화면. 방향키로 패킷을 고르고 Enter로 차단할 수 있습니다."></canvas>
+  <main id="stage"></main>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <noscript><p class="noscript">ZERO BREACH를 플레이하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/packets.js"></script>
+  <script src="js/skills.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/glyphs.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/rulebook.js"></script>
+  <script src="js/records.js"></script>
+  <script src="js/tutorial.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+/* 화면 전환과 HUD 피드백. 전투가 멈추면 웨이브 배너도 멈춘다. */
+.wave-banner { animation: banner 3.2s both; }
+body[data-running=false] .wave-banner { animation-play-state: paused; }
+@keyframes banner { 0% { opacity: 0; transform: translateX(-.6rem); } 8%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(.6rem); visibility: hidden; } }
+.count { animation: count .3s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes count { from { opacity: 0; transform: scale(1.7); } to { opacity: 1; transform: none; } }
+.res-band { animation: band .38s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes band { from { transform: translateX(-8rem) skewX(-10deg); } to { transform: skewX(-10deg); } }
+.res-title { animation: slam .34s .12s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes slam { from { opacity: 0; transform: translateX(-.8rem); } to { opacity: 1; transform: none; } }
+.res-rank .emblem { animation: stamp .36s .34s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes stamp { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: none; } }
+.ult[data-mode=ready] .ult-ring { animation: ready 1.1s ease-in-out infinite alternate; }
+@keyframes ready { from { transform: none; } to { transform: scale(1.09); } }
+.deny { animation: deny .22s; }
+@keyframes deny { 25% { transform: translateX(-.05rem); } 75% { transform: translateX(.05rem); } }
+.spot::after { content: ""; position: absolute; inset: -.1rem; border: .05rem solid #fff; animation: spot .7s ease-in-out infinite alternate; }
+@keyframes spot { from { transform: scale(1.1); } to { transform: none; } }
+.ult.spot::after { border-radius: 50%; }
+
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation: none !important; transition: none !important; }
+.reduce-motion .btn:hover { transform: none; }
+/* 배너는 사라져야 하므로 이동 없이 투명도만 바꾼다 */
+.reduce-motion .wave-banner { animation: banner-still 3.2s both !important; }
+@keyframes banner-still { 0%, 86% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }

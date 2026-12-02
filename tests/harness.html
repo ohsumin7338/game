@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZERO BREACH 연속 입력 검사 (로컬 전용)</title>
+  <link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="../css/layout.css"><link rel="stylesheet" href="../css/menu.css">
+  <link rel="stylesheet" href="../css/game.css"><link rel="stylesheet" href="../css/rulebook.css"><link rel="stylesheet" href="../css/effects.css">
+  <style>
+    #lab { position: fixed; left: 50%; top: 110px; transform: translateX(-50%); z-index: 99; width: 520px; padding: 14px 18px; background: #F4F7FB; color: #0B111C; font-size: 15px; }
+    #lab button { padding: 8px 14px; margin: 8px 8px 8px 0; background: #23374D; color: #fff; font-weight: 700; }
+    #lab pre { white-space: pre-wrap; font: 14px/1.5 Consolas, monospace; min-height: 4.5em; }
+  </style>
+</head>
+<body>
+  <canvas id="arena" tabindex="-1"></canvas>
+  <main id="stage"></main>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <div id="lab">
+    <b>연속 입력 검사</b> 서로 다른 유효 표적 10개를 실제 입력 처리 경로로 차단합니다. 저장소는 게임과 분리되어 있습니다.
+    <div><button id="b-set">표적 10개 준비</button><button id="b-auto">준비 후 입력 10건 자동 전송</button></div>
+    <pre id="log">표적을 준비한 뒤 직접 1초 안에 클릭하거나 자동 전송을 누르세요.</pre>
+  </div>
+  <script>window.ZB_ENV = { storagePrefix: 'zero-breach-test', test: true };</script>
+  <script src="../js/config.js"></script><script src="../js/state.js"></script><script src="../js/packets.js"></script><script src="../js/skills.js"></script>
+  <script src="../js/game.js"></script><script src="../js/storage.js"></script><script src="../js/audio.js"></script><script src="../js/glyphs.js"></script>
+  <script src="../js/icons.js"></script><script src="../js/scene.js"></script><script src="../js/effects.js"></script><script src="../js/renderer.js"></script>
+  <script src="../js/ui.js"></script><script src="../js/rulebook.js"></script><script src="../js/records.js"></script><script src="../js/tutorial.js"></script>
+  <script src="../js/input.js"></script><script src="../js/main.js"></script>
+  <script>
+    (function () {
+      const T = ZB.test, log = document.getElementById('log'), canvas = document.getElementById('arena');
+      let hits = [];
+      T.bus.on('block', () => { hits.push(performance.now()); report(); });
+      function prepare() {
+        hits = [];
+        T.machine.closeAll();
+        T.actions.toMenu();
+        T.game.start({ mode: 'test', multiplier: 0.5, seed: 1 });
+        T.machine.to('BRIEFING'); T.machine.to('COUNTDOWN'); T.machine.to('PLAYING');
+        for (let i = 0; i < 10; i++) T.game.spawn('malware', i, 0.05);
+        log.textContent = '표적 10개 준비 완료.';
+      }
+      function report() {
+        const s = T.game.s, span = hits.length > 1 ? (hits[hits.length - 1] - hits[0]).toFixed(0) : 0;
+        const ok = hits.length === 10 && s.stats.malwareBlocked === 10 && s.combo === 10 && s.packets.length === 0 && span <= 1000;
+        log.textContent = `처리된 차단 ${hits.length}건, 첫 입력부터 마지막 입력까지 ${span}ms\n차단 통계 ${s.stats.malwareBlocked}, 콤보 ${s.combo}, 남은 표적 ${s.packets.length}` + (hits.length === 10 ? `\n${ok ? '통과' : '실패'}: 10건이 각각 한 번씩 반영되고 1초 이내여야 합니다.` : '');
+      }
+      document.getElementById('b-set').onclick = prepare;
+      document.getElementById('b-auto').onclick = () => {
+        prepare();
+        const ids = T.game.s.packets.map((p) => p.id);
+        ids.forEach((id, i) => setTimeout(() => {
+          const p = T.game.s.packets.find((q) => q.id === id), c = ZB.renderer.toClient(p.x, p.y);
+          canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: c.x, clientY: c.y, button: 0, pointerId: 1, isPrimary: true, bubbles: true }));
+        }, 200 + i * 60));
+      };
+    })();
+  </script>
+</body>
+</html>

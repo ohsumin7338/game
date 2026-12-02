@@ -1,0 +1,98 @@
+.manual-panel { width: 15rem; height: 8.5rem; padding: 0; display: grid; grid-template-columns: 2.9rem 1fr; border-top: 0; }
+.manual-panel aside { background: #0F5876; padding: .36rem 0; }
+.rb-brand { font: 800 .4rem/1 var(--num); padding: 0 .3rem .3rem; }
+.manual-panel [role=tab] { display: flex; align-items: center; gap: .14rem; width: 100%; padding: .13rem .3rem; font-weight: 700; font-size: .2rem; line-height: 1.25; }
+.manual-panel [role=tab] i { font-style: normal; font-size: .25rem; color: #9BDCF2; }
+.manual-panel [role=tab] small { display: block; font: 600 .15rem/1.2 var(--num); color: #C4EEFB; }
+.manual-panel [role=tab]:hover { background: #1678A0; }
+.manual-panel [role=tab][aria-selected=true] { background: var(--panel-d); color: #fff; }
+.manual-panel [role=tab][aria-selected=true] i { color: var(--hot); }
+.rb-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: .34rem .46rem .28rem; }
+.rb-main > header { display: flex; align-items: flex-end; gap: .22rem; }
+.rb-main > header .glyph { font-size: .5rem; }
+.rb-main > header p { color: var(--sub); font-size: .2rem; line-height: 1; }
+.rb-body { flex: 1; min-height: 0; padding-top: .28rem; }
+.rb-main > footer { display: flex; align-items: center; gap: .12rem; }
+.rb-main > footer p { min-width: .7rem; text-align: center; font-size: .22rem; font-weight: 700; }
+.sp { flex: 1; }
+.rb-body h4 { margin-bottom: .05rem; }
+.rb-body p { color: #D3DEEB; }
+.hl { color: var(--hot); font-size: .22rem; }
+
+.rb-body .rb-key { font-size: .34rem; font-weight: 800; line-height: 1.4; padding: .2rem .28rem; margin-bottom: .22rem; background: #0B1521; color: #fff; }
+.rb-duo { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; }
+.rb-mission .rb-duo { margin-top: .26rem; }
+.rb-mission .rb-duo > div { background: #1B2C3F; padding: .2rem .26rem; }
+.rb-mission .big { font-size: .62rem; font-weight: 700; line-height: 1.15; color: #fff; }
+.rb-mission .hpbar { margin-top: .04rem; }
+.ends .win { border-left: .07rem solid var(--win); }
+.ends .lose { border-left: .07rem solid var(--bad); }
+.ends .win h4 { color: var(--win); }
+.ends .lose h4 { color: #FF6C7E; }
+
+.rb-packets { display: grid; grid-template-columns: repeat(3, 1fr); gap: .16rem; }
+.rb-packet { background: #1B2C3F; padding: .22rem .26rem; border-top: .06rem solid var(--ok); }
+.rb-packet.bad { border-color: var(--bad); }
+.rb-packet.hot { border-color: var(--hot); }
+.rb-packet .pk { display: block; width: 1.34rem; margin: 0 auto .08rem; }
+.rb-packet h4 { text-align: center; font-size: .24rem; }
+.rb-packet h4 small { display: block; font: 600 .16rem/1.2 var(--num); color: var(--sub); }
+.rb-body .rb-act { text-align: center; font-size: .23rem; font-weight: 800; padding: .05rem; margin: .08rem 0; background: #0B1521; color: #fff; }
+.rb-packet dl div { display: flex; justify-content: space-between; padding: .042rem 0; border-bottom: 1px solid #2E455D; }
+.rb-packet dt { color: var(--sub); }
+.rb-packet dd { font-weight: 700; }
+.rb-packet .good dd { color: var(--win); }
+.rb-packet .pen dd { color: #FF6C7E; }
+.rb-foot, .rb-tip { margin-top: .16rem; font-size: .17rem; }
+
+.rb-controls { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.rb-controls li { display: flex; align-items: center; gap: .2rem; padding: .135rem 0; border-bottom: 1px solid #2A3F55; }
+.rb-controls .k { width: 1.3rem; flex: none; display: flex; gap: .06rem; }
+.rb-controls kbd { height: .5rem; min-width: .5rem; font-size: .2rem; }
+.rb-controls li b { display: block; font-size: .21rem; line-height: 1.3; }
+.rb-controls li div span { color: var(--sub); }
+
+.rb-skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: .16rem; }
+.rb-skill { background: #1B2C3F; }
+.rb-skill canvas { display: block; width: 100%; }
+.rb-skill header { display: flex; align-items: center; gap: .12rem; padding: .18rem .22rem .1rem; }
+.rb-skill header h4 { flex: 1; font-family: var(--num); margin: 0; line-height: 1.1; }
+.rb-skill h4 small { display: block; font: 600 .165rem/1.3 var(--ui); color: var(--sub); }
+.rb-skill .ic { width: .56rem; height: .52rem; flex: none; display: grid; place-items: center; background: #DCEBF7; color: #0F2A40; }
+.rb-skill.emp .ic { background: var(--hot); }
+.rb-skill .ic .icon { width: .36rem; height: .36rem; }
+.rb-skill > p { min-height: 1.12rem; padding: 0 .22rem; }
+.rb-skill dl { display: flex; gap: .36rem; padding: 0 .22rem; }
+.rb-skill dt { color: var(--sub); font-size: .17rem; }
+.rb-skill dd { font: 700 .32rem/1.2 var(--num); }
+.rb-skill > p.rb-when { margin: .14rem 0 0; padding-bottom: .2rem; min-height: 1rem; }
+.rb-when b { display: block; color: var(--hot); font-size: .17rem; }
+
+.rb-score { display: grid; grid-template-columns: 1fr 1.15fr; gap: .26rem .5rem; }
+.rb-score th, .rb-score td { text-align: left; padding: .07rem .1rem; border-bottom: 1px solid #2A3F55; }
+.rb-score th { color: var(--sub); font-size: .17rem; }
+.rb-score td.num { font-size: .24rem; font-weight: 700; line-height: 1.2; }
+.rb-score h4:not(:first-child) { margin-top: .16rem; }
+.rb-combo { display: grid; grid-template-columns: repeat(4, 1fr); gap: .05rem; margin: .06rem 0 .1rem; }
+.rb-combo div { padding: .08rem .12rem; background: #1B2C3F; line-height: 1.2; }
+.rb-combo b { display: block; font-size: .34rem; }
+.rb-combo [data-tier="2"] b { color: var(--holo); }
+.rb-combo [data-tier="3"] b { color: var(--win); }
+.rb-combo [data-tier="4"] b { color: var(--hot); }
+.chargebar { height: .14rem; background: #0A121D; margin: .05rem 0 .08rem; }
+.chargebar i { display: block; height: 100%; background: var(--hot); }
+.rb-waves { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: .12rem; }
+.rb-waves article { background: #1B2C3F; padding: .14rem .2rem; }
+.rb-waves p { font-size: .17rem; }
+.rb-waves p.num { color: var(--hot); font-weight: 700; line-height: 1.2; }
+.mix { display: flex; gap: .03rem; height: .12rem; margin: .07rem 0 .05rem; }
+.mix .normal { background: var(--ok); }
+.mix .malware { background: var(--bad); }
+.mix .ddos { background: var(--hot); }
+
+.rb-emblems { display: grid; grid-template-columns: repeat(5, 1fr); margin-bottom: .22rem; text-align: center; font: 700 .165rem/1.2 var(--num); }
+.rb-emblems .emblem { width: 1.5rem; display: block; margin: 0 auto .04rem; }
+.rb-rank .rb-duo { gap: .5rem; }
+.rb-body .formula { padding: .08rem .16rem; margin-bottom: .1rem; background: #0B1521; color: #fff; font-weight: 700; }
+.rb-rank h4:not(:first-child) { margin-top: .16rem; }
+.rb-rank .rank-table { margin-bottom: .1rem; }

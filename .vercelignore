@@ -1,0 +1,11 @@
+tests/
+docs/
+CLAUDE.md
+README.md
+.claude/
+.vscode/
+node_modules/
+private/
+shots/
+*.log
+*.py

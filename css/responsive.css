@@ -1,0 +1,5 @@
+/* 모든 크기는 rem(화면 비율에 맞춘 단위)이라 PC 해상도에서는 따로 바꿀 것이 없다.
+   세로로 긴 화면은 게임이 작아지므로 창을 넓히도록 안내한다. */
+@media (max-aspect-ratio: 1/1) {
+  body::after { content: "PC 또는 가로로 넓은 창에서 플레이하세요."; position: fixed; left: 0; right: 0; bottom: 24px; padding: 0 16px; text-align: center; font-size: 16px; color: var(--text); }
+}
