@@ -10,7 +10,7 @@
   }
 
   const config = deepFreeze({
-    version: '1.2.0',          // 화면에 표시되는 게임 버전
+    version: '1.3.0',          // 화면에 표시되는 게임 버전
     configVersion: 'S01-r2',   // 규칙 수치를 바꾸면 함께 올린다 (실험 기록에 저장됨)
 
     game: {
@@ -80,7 +80,7 @@
 
     /* 실험에서 바꾸는 유일한 변수. 실험 후 공개판 기본값은 defaultMultiplier 하나만 수정한다. */
     difficulty: {
-      defaultMultiplier: 1.0,
+      defaultMultiplier: 1.3,
       conditions: { A: 1.0, B: 1.3 }
     },
     experiment: { runs: 10, seeds: [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010] },

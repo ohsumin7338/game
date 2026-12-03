@@ -783,7 +783,8 @@ def soak(b, url, minutes=10.2):
     """새로고침 없이 실제 시간으로 이어서 플레이한다. 승패와 관계없이 다시 플레이를 누른다."""
     p = Page(b, url)
     p.js("() => { window.__loads = performance.timeOrigin; }")
-    p.battle()
+    # 공개판 기본 난이도로 실행한다
+    p.battle({"mode": "normal", "multiplier": p.js("ZB.config.difficulty.defaultMultiplier"), "seed": 1234, "condition": None, "run": None})
     t0, rounds, log = time.time(), 0, []
     heap0 = p.js("performance.memory.usedJSHeapSize")
     print("시작", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
