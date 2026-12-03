@@ -64,7 +64,7 @@
 3. 커밋 작성자 정보가 공개되지 않게 저장소에서 먼저 설정한다. 이메일은 GitHub의 noreply 주소를 쓴다.
    `git init`, `git config user.name "별칭"`, `git config user.email "GitHub noreply 주소"`
 4. 커밋하고 공개 GitHub 저장소에 올린다. `git log --format="%an %ae"`로 개인정보가 없는지 본다.
-5. Vercel에서 저장소를 가져온다. Framework Preset은 Other, 빌드 명령은 비워 둔다.
+5. 저장소 Settings > Pages에서 Deploy from a branch, main, / (root)를 고른다. `.nojekyll`이 있어 파일이 그대로 공개된다.
 6. `git rev-parse HEAD`로 40자리 커밋 식별자를 얻어 `https://github.com/계정/저장소/commit/식별자` 형태로 소스 URL을 만든다.
-7. 두 URL을 새 시크릿 창에서 연다. Vercel의 Deployment Protection이 켜져 있으면 로그인 화면이 나오므로 끈다.
+7. 두 URL을 새 시크릿 창에서 열어 로그인 없이 보이는지 확인한다.
 8. 제출문은 저장소 밖에서 채운다. 저장소 안에서 채우면 커밋 식별자가 다시 바뀐다.
